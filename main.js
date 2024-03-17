@@ -20,69 +20,6 @@ categoryLinks.forEach((link) => {
 
 
 
-// // Get all "Add to Cart" buttons
-// const addToCartButtons = document.querySelectorAll('.btn-primary');
-
-// // Create an empty object to store the products in the shopping cart
-// var shoppingCart = {};
-
-// // Add event listener to each "Add to Cart" button
-// addToCartButtons.forEach((button) => {
-//   button.addEventListener('click', (event) => {
-//     // Get the product name, price, and quantity from the product card
-//     const productName = event.target.parentElement.parentElement.parentElement.querySelector('.card-title').textContent;
-//     const productPrice = parseInt(event.target.dataset.price);
-//     const productQuantity = parseInt(event.target.dataset.quantity);
-
-//     // If the product is already in the shopping cart, increment its quantity and update the total price
-//     if (shoppingCart[productName]) {
-//       shoppingCart[productName].quantity += productQuantity;
-//       shoppingCart[productName].price += productPrice;
-//     } else {
-//       // If the product is not in the shopping cart, add it with a quantity of 1 and the product price
-//       shoppingCart[productName] = { quantity: productQuantity, price: productPrice };
-//     }
-
-//     // Update the shopping list
-//     updateShoppingCart();
-//   });
-// });
-
-// // Function to update the shopping list
-// function updateShoppingCart() {
-//   // Clear the shopping list
-//   const shoppingList = document.querySelector('.list-group');
-//   shoppingList.innerHTML = "";
-
-//   // Clear the total price
-//   const totalPriceElement = document.querySelector('.total-price');
-//   totalPriceElement.textContent = "Total: $0";
-
-//   // Add the products in the shopping cart to the shopping list
-//   for (const productName in shoppingCart) {
-//     // Create a new list item for the product
-//     const newListItem = document.createElement('li');
-//     newListItem.classList.add('list-group-item');
-
-//     // Add the product name and quantity to the list item
-//     newListItem.textContent = `${productName} x ${shoppingCart[productName].quantity}`;
-
-//     // Add the product price to the list item
-//     const newPriceItem = document.createElement('li');
-//     newPriceItem.classList.add('list-group-item');
-//     newPriceItem.textContent = `$${shoppingCart[productName].price}`;
-
-//     // Append the list items to the shopping list
-//     shoppingList.appendChild(newListItem);
-//     shoppingList.appendChild(newPriceItem);
-
-//     // Update the total price
-//     const totalPrice = document.querySelector('.total-price');
-//     var newTotalPrice = parseInt(totalPrice.textContent.slice(8)) + shoppingCart[productName].price;
-//     totalPrice.textContent = `Total: $${newTotalPrice}`;
-//   }
-// }
-
 // Get all "Add to Cart" buttons
 const addToCartButtons = document.querySelectorAll('.btn-primary');
 
@@ -113,8 +50,17 @@ addToCartButtons.forEach((button) => {
       shoppingCart[productName] = { quantity: productQuantity, price: productPrice };
     }
 
-    // Update the shopping list and actual variables
-    updateShoppingCart();
+    // Make an AJAX request to the server-side script to update the shopping cart
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', './admin/update_cart.php', true);
+    xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState === 4 && xhr.status === 200) {
+        // Update the shopping list and actual variables
+        updateShoppingCart();
+      }
+    };
+    xhr.send('productName=' + encodeURIComponent(productName) + '&productPrice=' + productPrice + '&productQuantity=' + productQuantity);
   });
 });
 
@@ -163,8 +109,8 @@ function updateShoppingCart() {
         // If the quantity is 0 or NaN, remove the product from the shopping cart
         const price = shoppingCart[productName].price;
         delete shoppingCart[productName];
-        updateShoppingCart();
         newTotalPrice -= price;
+        updateShoppingCart();
       }
     });
 
@@ -180,8 +126,8 @@ function updateShoppingCart() {
       // Remove the product from the shopping cart and update the actual variables
       const price = shoppingCart[productName].price;
       delete shoppingCart[productName];
-      updateShoppingCart();
       newTotalPrice -= price;
+      updateShoppingCart();
     });
 
     // Append the div and remove button span to the list item
@@ -196,7 +142,20 @@ function updateShoppingCart() {
     newTotalPrice += shoppingCart[productName].price;
     totalPrice.textContent = `Total: $${newTotalPrice}`;
   }
-  localStorage.setItem('shoppingCart', JSON.stringify(shoppingCart));
+  // Make an AJAX request to the server-side script to get the updated shopping cart
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', './admin/get_cart.php', true);
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4 && xhr.status === 200) {
+      // Update the shopping list and actual variables
+      const shoppingCart = JSON.parse(xhr.responseText);
+      localStorage.setItem('shoppingCart', JSON.stringify(shoppingCart));
+      if (window.parent && window.parent.updateShoppingCart) {
+        window.parent.updateShoppingCart();
+      }
+    }
+  };
+  xhr.send();
 }
 
 // Add event listener to the "Clear Cart" button
@@ -205,24 +164,16 @@ clearCartButton.addEventListener('click', () => {
   // Clear the shopping cart
   shoppingCart = {};
 
-  // Update the shopping list
-  updateShoppingCart();
-});
-
-
-
-// Get all "View Details" buttons
-const viewDetailsButtons = document.querySelectorAll('.btn-outline-secondary');
-
-// Add event listener to each "View Details" button
-viewDetailsButtons.forEach((button) => {
-  button.addEventListener('click', (event) => {
-    // Get the URL of the corresponding product page
-    const productUrl = event.target.dataset.url;
-
-    // Redirect the user to the product page
-    window.location.href = productUrl;
-  });
+  // Make an AJAX request to the server-side script to clear the shopping cart
+  var xhr = new XMLHttpRequest();
+  xhr.open('POST', './admin/clear_cart.php', true);
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4 && xhr.status === 200) {
+      // Update the shopping list and actual variables
+      updateShoppingCart();
+    }
+  };
+  xhr.send();
 });
 
 

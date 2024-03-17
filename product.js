@@ -10,7 +10,7 @@ dropdownLinks.forEach((item) => {
     localStorage.setItem('filter', filter);
 
     // Redirect the user to the home page with a parameter indicating the redirection
-    window.location.href = '../index.html?redirected=true';
+    window.location.href = '../index.php?redirected=true';
   });
 });
 
@@ -46,8 +46,17 @@ addToCartButtons.forEach((button) => {
       shoppingCart[productName] = { quantity: productQuantity, price: productPrice };
     }
 
-    // Update the shopping list and actual variables
-    updateShoppingCart();
+    // Make an AJAX request to the server-side script to update the shopping cart
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', './admin/update_cart.php', true);
+    xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState === 4 && xhr.status === 200) {
+        // Update the shopping list and actual variables
+        updateShoppingCart();
+      }
+    };
+    xhr.send('productName=' + encodeURIComponent(productName) + '&productPrice=' + productPrice + '&productQuantity=' + productQuantity);
   });
 });
 
@@ -96,8 +105,8 @@ function updateShoppingCart() {
         // If the quantity is 0 or NaN, remove the product from the shopping cart
         const price = shoppingCart[productName].price;
         delete shoppingCart[productName];
-        updateShoppingCart();
         newTotalPrice -= price;
+        updateShoppingCart();
       }
     });
 
@@ -113,8 +122,8 @@ function updateShoppingCart() {
       // Remove the product from the shopping cart and update the actual variables
       const price = shoppingCart[productName].price;
       delete shoppingCart[productName];
-      updateShoppingCart();
       newTotalPrice -= price;
+      updateShoppingCart();
     });
 
     // Append the div and remove button span to the list item
@@ -129,10 +138,20 @@ function updateShoppingCart() {
     newTotalPrice += shoppingCart[productName].price;
     totalPrice.textContent = `Total: $${newTotalPrice}`;
   }
-  localStorage.setItem('shoppingCart', JSON.stringify(shoppingCart));
-  if (window.parent && window.parent.updateShoppingCart) {
-    window.parent.updateShoppingCart();
-  }
+  // Make an AJAX request to the server-side script to get the updated shopping cart
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', './admin/get_cart.php', true);
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4 && xhr.status === 200) {
+      // Update the shopping list and actual variables
+      const shoppingCart = JSON.parse(xhr.responseText);
+      localStorage.setItem('shoppingCart', JSON.stringify(shoppingCart));
+      if (window.parent && window.parent.updateShoppingCart) {
+        window.parent.updateShoppingCart();
+      }
+    }
+  };
+  xhr.send();
 }
 
 // Add event listener to the "Clear Cart" button
@@ -141,7 +160,15 @@ clearCartButton.addEventListener('click', () => {
   // Clear the shopping cart
   shoppingCart = {};
 
-  // Update the shopping list
-  updateShoppingCart();
+  // Make an AJAX request to the server-side script to clear the shopping cart
+  var xhr = new XMLHttpRequest();
+  xhr.open('POST', './admin/clear_cart.php', true);
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4 && xhr.status === 200) {
+      // Update the shopping list and actual variables
+      updateShoppingCart();
+    }
+  };
+  xhr.send();
 });
 
